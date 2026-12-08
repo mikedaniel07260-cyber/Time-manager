@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Time Manager</title>
+        <style>
+            *{
+                box-sizing:border-box
+            }
+            body{
+                margin:0;
+                background: #7eebfa;
+                color:white;
+                font-family:Arial;
+                padding:30px
+            }
+            .container{
+                max-width:800px;
+                margin:auto
+            }
+            .card{
+                background:#e512f8;
+                padding:30px;
+                border-radius:20px;
+                margin-bottom:20px
+            }
+            .timer{
+                text-align:center;
+                font-size:70px;
+                font-weight:bold;
+                color:#00d9ff
+            }
+            button{
+                padding:12px 18px;
+                border:0;
+                border-radius:8px;
+                background:#00d9ff;
+                font-weight:bold;
+                cursor:pointer;
+                margin:4px
+            }
+            .danger{
+                background:#dc2626;
+                color:white
+            }
+            input{
+                padding:12px;
+                background:#30909c;
+                color:white;
+                border:1px solid #263c56;
+                border-radius:8px
+            }
+            li{
+                padding:10px;
+                border-bottom:1px solid #263c56
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="card">
+                <h1>⏱️ Chronomètre</h1>
+                <div class="timer" id="timer">
+                        00:00:00
+                </div>
+                <div style="text-align:center">
+                    <button onclick="start()">
+                        ▶ Démarrer
+                    </button>
+                    <button onclick="pause()">
+                        ⏸ Pause
+                    </button>
+                    <button onclick="lap()">
+                        🏁 Tour
+                    </button>
+                    <button class="danger" onclick="reset()">
+                        Reset
+                    </button>
+                </div>
+            </div>
+            <div class="card">
+                <h2>⏳ Compte à rebours</h2>
+                <input id="seconds" type="number" min="1" placeholder="Secondes">
+                <button onclick="countdown()">
+                    Démarrer
+                </button>
+                <div class="timer" id="count">
+                    00:00
+                </div>
+            </div>
+            <div class="card">
+                <h2>Historique des tours</h2>
+                    <button class="danger" onclick="clearLaps()">
+                        Effacer
+                    </button>
+                    <ul id="laps"></ul>
+            </div>
+        </div>
+        <script>
+            let elapsed=0;
+            let interval=null;
+            let lapData=JSON.parse(localStorage.getItem("laps")||"[]");
+            function format(ms){
+                let totalSeconds=Math.floor(ms/1000);
+                let h=Math.floor(totalSeconds/3600);
+                let m=Math.floor((totalSeconds%3600)/60);
+                let s=totalSeconds%60;
+                return [h,m,s].map(x=>String(x).padStart(2,"0")).join(":");
+            }   
+            function render(){
+                timer.textContent=format(elapsed);
+            }
+            function start(){
+                if(interval)return;
+                let last=Date.now();
+                interval=setInterval(()=>{
+                    let now=Date.now();
+                    elapsed+=now-last;
+                    last=now;
+                    render();
+                },50);
+            }
+            function pause(){
+                clearInterval(interval);
+                interval=null;
+            }
+            function reset(){
+                pause();
+                elapsed=0;
+                render();
+            }
+            function lap(){
+                if(elapsed===0)return;
+                    lapData.unshift({time:format(elapsed),date:new Date().toLocaleString()});
+                    localStorage.setItem("laps",JSON.stringify(lapData));
+                    renderLaps();
+            }
+            function clearLaps(){
+                lapData=[];
+                localStorage.removeItem("laps");
+                renderLaps();
+            }
+            function renderLaps(){
+                laps.innerHTML=lapData.map(x=>`<li>${x.time} — ${x.date}</li>`).join("");
+            }
+            let countdownInterval;
+            function countdown(){
+                clearInterval(countdownInterval);
+                let remaining=Number(seconds.value);
+                if(!remaining)return;
+            function renderCount(){
+                        let m=Math.floor(remaining/60);
+                        let s=remaining%60;
+                        count.textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+            }
+            renderCount();
+            countdownInterval=setInterval(()=>{remaining--;
+            renderCount();
+            if(remaining<=0){
+                clearInterval(countdownInterval);
+                count.textContent="TERMINÉ 🎉";
+            }
+            },1000);
+        }   
+        render();
+        renderLaps();
+        </script>
+    </body>
+</html>
